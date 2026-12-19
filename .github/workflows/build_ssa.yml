@@ -1,0 +1,25 @@
+name: Build US SSA Dataset
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate ssa/*.json
+        run: python3 build_ssa_json.py
+      - name: Commit ssa/*.json
+        run: |
+          rm -f names.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ssa/
+          git commit -m "Add US SSA baby name counts" || echo "No changes"
+          git push
