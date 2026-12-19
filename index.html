@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baby Name Tracker</title>
+  <!-- Official SheetJS 0.20.3 CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --rose-bg: #fff1f2;
+      --rose-border: #fecdd3;
+      --rose-text: #be123c;
+      --green-bg: #ecfdf5;
+      --green-text: #065f46;
+      --amber-bg: #fffbeb;
+      --amber-text: #92400e;
+      --red-bg: #fef2f2;
+      --red-text: #991b1b;
+      --purple-bg: #f5f3ff;
+      --purple-text: #5b21b6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px 72px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f9fafb; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { background: #4338ca; }
+    input[type="text"], input[type="password"], input[type="url"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .add-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .add-row input { flex: 1; }
+    .banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .banner.info { background: var(--accent-soft); color: #3730a3; }
+    .banner.added { background: var(--green-bg); color: var(--green-text); }
+    .banner.duplicate { background: var(--amber-bg); color: var(--amber-text); }
+    .banner.error { background: var(--red-bg); color: var(--red-text); }
+    .hidden { display: none !important; }
+
+    /* Like button right in front of each name */
+    .like-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      color: var(--rose-text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .like-btn:hover:not(:disabled) {
+      background: #ffe4e6;
+    }
+
+    /* Top 10 Popular Names Leaderboard */
+    .top10-card {
+      border-color: #fde68a;
+      background: linear-gradient(180deg, #fffdf7 0%, #ffffff 100%);
+    }
+    .top10-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 10px;
+    }
+    .top10-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #fff;
+    }
+    .top10-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .rank-badge {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .rank-1 { background: #fef3c7; color: #92400e; }
+    .rank-2 { background: #f3f4f6; color: #374151; }
+    .rank-3 { background: #ffedd5; color: #9a3412; }
+    .top10-name-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .top10-name-link {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top10-name-link:hover { text-decoration: underline; }
+    .top10-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .controls input[type="text"] { max-width: 260px; }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-weight: 500;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .az-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 12px;
+    }
+    .az-pill {
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #fff;
+    }
+    .az-pill.empty { color: #9ca3af; background: #f9fafb; }
+    .az-pill.has-items {
+      background: var(--accent-soft);
+      border-color: #c7d2fe;
+      color: #3730a3;
+    }
+
+    .letter-section { margin-bottom: 14px; }
+    .letter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .letter-badge { font-size: 1.15rem; font-weight: 800; }
+    .letter-count { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .name-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .name-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .name-front {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .name-text {
+      font-weight: 800;
+      font-size: 1.06rem;
+      overflow-wrap: anywhere;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .pill-origin { background: var(--purple-bg); color: var(--purple-text); }
+    .pill-ssa { background: #e0f2fe; color: #075985; }
+    .meta-line { font-size: 0.83rem; color: var(--muted); }
+    .meaning-box {
+      font-size: 0.85rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .mini-btn {
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+    .mini-btn.danger { color: #b91c1c; border-color: #fecaca; }
+    .live-hint { margin-top: 8px; font-size: 0.86rem; color: var(--muted); }
+    .live-hint.warn { color: var(--amber-text); font-weight: 600; }
+    details summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- LOGIN / FAMILY SETUP CARD -->
+    <section id="loginCard" class="card">
+      <h1>Baby Name Tracker</h1>
+      <p class="subtitle">
+        Private family tracker backed by Excel (<code>baby_names.xlsx</code>) in
+        <code>digvijay3694/baby-names-data</code>.
+      </p>
+      <form id="loginForm">
+        <div class="form-grid">
+          <div>
+            <label for="memberName">Your Name (shown in Suggested/Liked By)</label>
+            <input id="memberName" type="text" required placeholder="e.g., Digvijay, Mom, Dad" />
+          </div>
+          <div>
+            <label for="ghToken">Family Access Token (GitHub PAT)</label>
+            <input id="ghToken" type="password" required placeholder="github_pat_..." />
+          </div>
+        </div>
+
+        <details>
+          <summary>Advanced Repo & Optional LLM Settings</summary>
+          <div class="form-grid">
+            <div>
+              <label for="ghOwner">GitHub Username</label>
+              <input id="ghOwner" type="text" required />
+            </div>
+            <div>
+              <label for="ghRepo">Private Data Repo</label>
+              <input id="ghRepo" type="text" required />
+            </div>
+            <div>
+              <label for="ghBranch">Branch</label>
+              <input id="ghBranch" type="text" required />
+            </div>
+            <div>
+              <label for="ghPath">Excel File Path</label>
+              <input id="ghPath" type="text" required />
+            </div>
+            <div>
+              <label for="workerUrl">Optional LLM Worker URL</label>
+              <input id="workerUrl" type="url" placeholder="https://baby-names-ai.<you>.workers.dev" />
+            </div>
+            <div>
+              <label for="workerPasscode">Optional Worker Passcode</label>
+              <input id="workerPasscode" type="password" placeholder="Same passcode as worker" />
+            </div>
+          </div>
+        </details>
+
+        <button id="connectBtn" class="btn-primary" type="submit">
+          Connect & Load Excel Sheet
+        </button>
+        <div id="loginError" class="banner error hidden"></div>
+      </form>
+    </section>
+
+    <!-- MAIN APP -->
+    <main id="appSection" class="hidden">
+      <header>
+        <div>
+          <h1>Baby Name Tracker</h1>
+          <div id="statsSummary" class="subtitle">Loading...</div>
+        </div>
+        <div class="btn-row">
+          <button id="inviteBtn" type="button">Copy Family Invite Link</button>
+          <button id="refreshBtn" type="button">Refresh</button>
+          <button id="downloadBtn" type="button">Download .xlsx</button>
+          <button id="logoutBtn" type="button">Switch User</button>
+        </div>
+      </header>
+
+      <!-- ADD NAME CARD -->
+      <section class="card">
+        <form id="addForm">
+          <label for="nameInput">Add a Baby Name (logged in as <span id="activeMemberLabel"></span>)</label>
+          <div class="add-row">
+            <input
+              id="nameInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Type a name (e.g., aarav or Aarav)..."
+              required
+            />
+            <button id="addBtn" class="btn-primary" type="submit">Add Name</button>
+          </div>
+          <div id="liveHint" class="live-hint hidden"></div>
+          <div id="statusBanner" class="banner hidden"></div>
+        </form>
+      </section>
+
+      <!-- TOP 10 MOST POPULAR LEADERBOARD -->
+      <section id="top10Card" class="card top10-card hidden">
+        <div class="letter-header">
+          <div class="letter-badge">🏆 Top 10 Popular Names</div>
+          <span id="top10Subtitle" class="letter-count"></span>
+        </div>
+        <div id="top10List" class="top10-list"></div>
+      </section>
+
+      <!-- FILTER + CONTROLS -->
+      <section class="card">
+        <div class="controls">
+          <input id="searchInput" type="text" placeholder="Filter names or origins..." />
+          <div class="btn-row">
+            <label class="checkbox-label">
+              <input id="showEmptyToggle" type="checkbox" />
+              Show empty A–Z tabs
+            </label>
+            <label class="checkbox-label">
+              <input id="manageToggle" type="checkbox" />
+              Manage / Delete
+            </label>
+            <button id="sortToggleBtn" type="button">Sort: Highest Count</button>
+          </div>
+        </div>
+        <nav id="azBar" class="az-bar" aria-label="Jump to letter"></nav>
+      </section>
+
+      <div id="lettersContainer"></div>
+    </main>
+  </div>
+
+  <script>
+    // Change "title" ("Aarav") to "upper" ("AARAV") if you want ALL CAPS in Excel
+    const CAPITALIZE_MODE = "upper";
+
+    // Pre-filled for your personal GitHub account
+    const DEFAULT_CONFIG = {
+      owner: "digvijay3694",
+      repo: "baby-names-data",
+      branch: "main",
+      path: "baby_names.xlsx",
+      workerUrl: "",
+      workerPasscode: "",
+    };
+
+    const STORAGE_KEY = "baby_names_tracker_config_v2";
+    const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+    const state = {
+      config: null,
+      sha: null,
+      namesByLetter: createEmptyMap(),
+      ssaCache: {},
+      sortMode: "count",
+      busy: false,
+      analyzingName: null,
+    };
+
+    // --- DOM ---
+    const loginCard = document.getElementById("loginCard");
+    const appSection = document.getElementById("appSection");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const connectBtn = document.getElementById("connectBtn");
+
+    const memberNameInput = document.getElementById("memberName");
+    const ghTokenInput = document.getElementById("ghToken");
+    const ghOwnerInput = document.getElementById("ghOwner");
+    const ghRepoInput = document.getElementById("ghRepo");
+    const ghBranchInput = document.getElementById("ghBranch");
+    const ghPathInput = document.getElementById("ghPath");
+    const workerUrlInput = document.getElementById("workerUrl");
+    const workerPasscodeInput = document.getElementById("workerPasscode");
+
+    const activeMemberLabel = document.getElementById("activeMemberLabel");
+    const statsSummary = document.getElementById("statsSummary");
+    const inviteBtn = document.getElementById("inviteBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const addForm = document.getElementById("addForm");
+    const nameInput = document.getElementById("nameInput");
+    const addBtn = document.getElementById("addBtn");
+    const liveHint = document.getElementById("liveHint");
+    const statusBanner = document.getElementById("statusBanner");
+
+    const top10Card = document.getElementById("top10Card");
+    const top10Subtitle = document.getElementById("top10Subtitle");
+    const top10List = document.getElementById("top10List");
+
+    const searchInput = document.getElementById("searchInput");
+    const showEmptyToggle = document.getElementById("showEmptyToggle");
+    const manageToggle = document.getElementById("manageToggle");
+    const sortToggleBtn = document.getElementById("sortToggleBtn");
+    const azBar = document.getElementById("azBar");
+    const lettersContainer = document.getElementById("lettersContainer");
+
+    // --- Name & Excel Helpers ---
+    function createEmptyMap() {
+      const map = {};
+      for (const letter of LETTERS) map[letter] = [];
+      return map;
+    }
+
+    function formatName(raw) {
+      const cleaned = raw.trim().replace(/\s+/g, " ");
+      if (!cleaned) return "";
+      if (CAPITALIZE_MODE === "upper") return cleaned.toUpperCase();
+      return cleaned
+        .toLowerCase()
+        .replace(/(^|[\s-])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
+    }
+
+    function getStartLetter(name) {
+      const first = name
+        .trim()
+        .charAt(0)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase();
+      return /^[A-Z]$/.test(first) ? first : null;
+    }
+
+    function findExisting(namesByLetter, letter, formattedName) {
+      const target = formattedName.toLowerCase();
+      return (namesByLetter[letter] || []).find(
+        (item) => item.name.toLowerCase() === target
+      );
+    }
+
+    function mergeSuggestedBy(existingStr, person) {
+      const who = (person || "").trim();
+      if (!who) return existingStr || "";
+      const parts = (existingStr || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!parts.some((p) => p.toLowerCase() === who.toLowerCase())) {
+        parts.push(who);
+      }
+      return parts.join(", ");
+    }
+
+    function parseWorkbook(wb) {
+      const map = createEmptyMap();
+      for (const sheetName of wb.SheetNames) {
+        const ws = wb.Sheets[sheetName];
+        if (!ws) continue;
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        for (const row of rows) {
+          const raw = String(row.Name ?? row.name ?? "").trim();
+          if (!raw) continue;
+          const letter = getStartLetter(raw);
+          if (!letter) continue;
+          const formatted = formatName(raw);
+          const parsedCount = Number.parseInt(row.Count ?? row.count ?? 1, 10);
+          const count = Number.isFinite(parsedCount) && parsedCount > 0 ? parsedCount : 1;
+          const suggestedBy = String(row.SuggestedBy ?? "").trim();
+          const usBirths = String(row.US_Births ?? "").trim();
+          const origins = String(row.Origins ?? "").trim();
+          const breakdown = String(row.Breakdown ?? "").trim();
+          const meaning = String(row.Meaning ?? "").trim();
+
+          const existing = findExisting(map, letter, formatted);
+          if (existing) {
+            existing.count += count;
+            for (const p of suggestedBy.split(",")) {
+              existing.suggestedBy = mergeSuggestedBy(existing.suggestedBy, p);
+            }
+            existing.usBirths = existing.usBirths || usBirths;
+            existing.origins = existing.origins || origins;
+            existing.breakdown = existing.breakdown || breakdown;
+            existing.meaning = existing.meaning || meaning;
+          } else {
+            map[letter].push({
+              name: formatted,
+              count,
+              suggestedBy,
+              usBirths,
+              origins,
+              breakdown,
+              meaning,
+            });
+          }
+        }
+      }
+      return map;
+    }
+
+    function buildWorkbook(namesByLetter) {
+      const headers = [
+        "Name",
+        "Count",
+        "SuggestedBy",
+        "US_Births",
+        "Origins",
+        "Breakdown",
+        "Meaning",
+      ];
+      const wb = XLSX.utils.book_new();
+      for (const letter of LETTERS) {
+        const sorted = [...(namesByLetter[letter] || [])].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+        const rows = sorted.map((item) => ({
+          Name: item.name,
+          Count: item.count,
+          SuggestedBy: item.suggestedBy || "",
+          US_Births: item.usBirths || "",
+          Origins: item.origins || "",
+          Breakdown: item.breakdown || "",
+          Meaning: item.meaning || "",
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+        ws["!cols"] = [
+          { wch: 18 },
+          { wch: 8 },
+          { wch: 24 },
+          { wch: 12 },
+          { wch: 22 },
+          { wch: 36 },
+          { wch: 40 },
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, letter);
+      }
+      return wb;
+    }
+
+    // --- US SSA Static JSON Lookup ---
+    async function loadSsaLetter(letter) {
+      if (Object.prototype.hasOwnProperty.call(state.ssaCache, letter)) {
+        return state.ssaCache[letter];
+      }
+      try {
+        const res = await fetch(`./ssa/${letter}.json`);
+        if (!res.ok) {
+          state.ssaCache[letter] = null;
+          return null;
+        }
+        const data = await res.json();
+        state.ssaCache[letter] = data;
+        return data;
+      } catch {
+        state.ssaCache[letter] = null;
+        return null;
+      }
+    }
+
+    async function lookupSsaStats(formattedName) {
+      const letter = getStartLetter(formattedName);
+      if (!letter) return null;
+      const dict = await loadSsaLetter(letter);
+      if (!dict) return null;
+      const key = formattedName.replace(/[^a-zA-Z]/g, "").toLowerCase();
+      return dict[key] || { t: 0, m: 0, f: 0 };
+    }
+
+    // --- Optional LLM Worker Call ---
+    async function analyzeWithLlm(name) {
+      const url = (state.config.workerUrl || "").trim();
+      if (!url) throw new Error("LLM Worker URL is not configured yet.");
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Family-Passcode": state.config.workerPasscode || "",
+        },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `LLM lookup failed (${res.status})`);
+      }
+      return data;
+    }
+
+    // --- GitHub API ---
+    function ghHeaders(token, hasBody = false) {
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      };
+      if (hasBody) headers["Content-Type"] = "application/json";
+      return headers;
+    }
+
+    function buildContentsUrl(cfg, withCacheBust = false) {
+      const cleanPath = cfg.path
+        .split("/")
+        .filter(Boolean)
+        .map(encodeURIComponent)
+        .join("/");
+      const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}`;
+      if (!withCacheBust) return base;
+      const params = new URLSearchParams();
+      if (cfg.branch) params.set("ref", cfg.branch);
+      params.set("_t", String(Date.now()));
+      return `${base}?${params.toString()}`;
+    }
+
+    async function fetchWorkbookFromGitHub() {
+      const cfg = state.config;
+      const res = await fetch(buildContentsUrl(cfg, true), {
+        cache: "no-store",
+        headers: ghHeaders(cfg.token),
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        throw new Error("Invalid token or missing Contents Read/Write permission.");
+      }
+      if (res.status === 404) {
+        const repoUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}?_t=${Date.now()}`;
+        const repoRes = await fetch(repoUrl, {
+          cache: "no-store",
+          headers: ghHeaders(cfg.token),
+        });
+        if (!repoRes.ok) {
+          throw new Error("Private repo not found or token lacks access.");
+        }
+        return { namesByLetter: createEmptyMap(), sha: null };
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub error (${res.status})`);
+      }
+
+      const data = await res.json();
+      let base64 = data.content || "";
+      if (!base64 && data.sha) {
+        const blobUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/git/blobs/${encodeURIComponent(data.sha)}`;
+        const blobRes = await fetch(blobUrl, {
+          cache: "no-store",
+          headers: ghHeaders(cfg.token),
+        });
+        if (!blobRes.ok) throw new Error("Failed to load Excel blob.");
+        base64 = (await blobRes.json()).content || "";
+      }
+
+      const cleanBase64 = base64.replace(/\s+/g, "");
+      if (!cleanBase64) return { namesByLetter: createEmptyMap(), sha: data.sha };
+      const wb = XLSX.read(cleanBase64, { type: "base64" });
+      return { namesByLetter: parseWorkbook(wb), sha: data.sha };
+    }
+
+    async function putWorkbookToGitHub(base64Content, sha, message) {
+      const cfg = state.config;
+      const body = { message, content: base64Content, branch: cfg.branch };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(buildContentsUrl(cfg, false), {
+        method: "PUT",
+        headers: ghHeaders(cfg.token, true),
+        body: JSON.stringify(body),
+      });
+
+      if (res.status === 409 || (res.status === 422 && !sha)) {
+        return { conflict: true };
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `Save failed (${res.status})`);
+      return { conflict: false, sha: data.content?.sha || null };
+    }
+
+    async function mutateAndSave(mutatorFn, commitMessage) {
+      const maxRetries = 3;
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        const latest = await fetchWorkbookFromGitHub();
+        const outcome = mutatorFn(latest.namesByLetter);
+        if (!outcome.changed) {
+          state.namesByLetter = latest.namesByLetter;
+          state.sha = latest.sha;
+          return outcome.result;
+        }
+        const wb = buildWorkbook(latest.namesByLetter);
+        const base64Content = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
+        const putRes = await putWorkbookToGitHub(base64Content, latest.sha, commitMessage);
+        if (putRes.conflict) {
+          if (attempt === maxRetries) {
+            throw new Error("Simultaneous edit conflict. Please try again.");
+          }
+          continue;
+        }
+        state.namesByLetter = latest.namesByLetter;
+        state.sha = putRes.sha;
+        return outcome.result;
+      }
+    }
+
+    // --- UI Helpers ---
+    function setBanner(type, text) {
+      statusBanner.className = `banner ${type}`;
+      statusBanner.textContent = text;
+      statusBanner.classList.remove("hidden");
+    }
+
+    function setBusy(isBusy, label = "Saving...") {
+      state.busy = isBusy;
+      addBtn.disabled = isBusy;
+      refreshBtn.disabled = isBusy;
+      addBtn.textContent = isBusy ? label : "Add Name";
+      render();
+    }
+
+    function createLikeButton(letter, item) {
+      const likeBtn = document.createElement("button");
+      likeBtn.type = "button";
+      likeBtn.className = "like-btn";
+      likeBtn.disabled = state.busy;
+      likeBtn.title = `Like ${item.name} (+1)`;
+      likeBtn.textContent = `❤️ ${item.count}`;
+      likeBtn.addEventListener("click", () => handleAdjust(letter, item.name, +1, true));
+      return likeBtn;
+    }
+
+    async function updateLiveHint() {
+      const raw = nameInput.value;
+      const formatted = formatName(raw);
+      const letter = getStartLetter(raw);
+      if (!formatted || !letter) {
+        liveHint.classList.add("hidden");
+        return;
+      }
+      const existing = findExisting(state.namesByLetter, letter, formatted);
+      const ssa = await lookupSsaStats(formatted);
+      if (nameInput.value !== raw) return;
+
+      const ssaText =
+        ssa === null
+          ? ""
+          : ssa.t > 0
+          ? ` · US SSA births: ${ssa.t.toLocaleString()} (M: ${ssa.m.toLocaleString()}, F: ${ssa.f.toLocaleString()})`
+          : " · US SSA births: 0 (<5/yr)";
+
+      liveHint.classList.remove("hidden");
+      if (existing) {
+        liveHint.className = "live-hint warn";
+        liveHint.textContent = `Already in tab ${letter}: "${existing.name}" (❤️ ${existing.count}) — adding increases count to ${existing.count + 1}${ssaText}`;
+      } else {
+        liveHint.className = "live-hint";
+        liveHint.textContent = `Will add "${formatted}" to Excel tab ${letter} (❤️ 1)${ssaText}`;
+      }
+    }
+
+    function renderTop10() {
+      const all = [];
+      for (const letter of LETTERS) {
+        for (const item of state.namesByLetter[letter]) {
+          all.push({ letter, ...item });
+        }
+      }
+
+      if (all.length === 0) {
+        top10Card.classList.add("hidden");
+        return;
+      }
+
+      all.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      const top = all.slice(0, 10);
+
+      top10Card.classList.remove("hidden");
+      top10Subtitle.textContent = `Top ${top.length} of ${all.length} names by likes & votes`;
+      top10List.innerHTML = "";
+
+      top.forEach((item, idx) => {
+        const rank = idx + 1;
+        const row = document.createElement("div");
+        row.className = "top10-row";
+
+        const left = document.createElement("div");
+        left.className = "top10-left";
+
+        const rankEl = document.createElement("span");
+        rankEl.className = `rank-badge ${rank <= 3 ? `rank-${rank}` : ""}`;
+        rankEl.textContent =
+          rank === 1 ? "🥇 #1" : rank === 2 ? "🥈 #2" : rank === 3 ? "🥉 #3" : `#${rank}`;
+
+        const likeBtn = createLikeButton(item.letter, item);
+
+        const wrap = document.createElement("div");
+        wrap.className = "top10-name-wrap";
+
+        const link = document.createElement("a");
+        link.className = "top10-name-link";
+        link.href = `#letter-${item.letter}`;
+        link.textContent = item.name;
+
+        const sub = document.createElement("span");
+        sub.className = "top10-sub";
+        const parts = [`Tab ${item.letter}`];
+        if (item.origins) parts.push(item.origins);
+        if (item.suggestedBy) parts.push(item.suggestedBy);
+        sub.textContent = parts.join(" · ");
+
+        wrap.append(link, sub);
+        left.append(rankEl, likeBtn, wrap);
+        row.appendChild(left);
+        top10List.appendChild(row);
+      });
+    }
+
+    function render() {
+      const query = searchInput.value.trim().toLowerCase();
+      const showEmpty = showEmptyToggle.checked;
+      const canManage = manageToggle.checked;
+      const hasLlm = Boolean((state.config.workerUrl || "").trim());
+
+      activeMemberLabel.textContent = state.config.memberName || "Family";
+
+      let totalUnique = 0;
+      let totalLikes = 0;
+      for (const letter of LETTERS) {
+        for (const item of state.namesByLetter[letter]) {
+          totalUnique += 1;
+          totalLikes += item.count;
+        }
+      }
+      statsSummary.textContent = `${totalUnique} unique names · ${totalLikes} total likes · ${state.config.owner}/${state.config.repo}`;
+
+      renderTop10();
+
+      azBar.innerHTML = "";
+      for (const letter of LETTERS) {
+        const count = state.namesByLetter[letter].length;
+        const pill = document.createElement("a");
+        pill.href = `#letter-${letter}`;
+        pill.className = `az-pill ${count > 0 ? "has-items" : "empty"}`;
+        pill.textContent = count > 0 ? `${letter} (${count})` : letter;
+        azBar.appendChild(pill);
+      }
+
+      lettersContainer.innerHTML = "";
+      let visibleSections = 0;
+
+      for (const letter of LETTERS) {
+        let items = [...state.namesByLetter[letter]];
+        if (query) {
+          items = items.filter(
+            (item) =>
+              item.name.toLowerCase().includes(query) ||
+              (item.origins || "").toLowerCase().includes(query) ||
+              (item.meaning || "").toLowerCase().includes(query) ||
+              (item.suggestedBy || "").toLowerCase().includes(query)
+          );
+        }
+        if (items.length === 0 && (!showEmpty || query)) continue;
+
+        if (items.length > 0 && !Object.prototype.hasOwnProperty.call(state.ssaCache, letter)) {
+          loadSsaLetter(letter).then((loaded) => {
+            if (loaded) render();
+          });
+        }
+
+        visibleSections += 1;
+        items.sort((a, b) => {
+          if (state.sortMode === "count") {
+            return b.count - a.count || a.name.localeCompare(b.name);
+          }
+          return a.name.localeCompare(b.name);
+        });
+
+        const section = document.createElement("section");
+        section.className = "card letter-section";
+        section.id = `letter-${letter}`;
+
+        const header = document.createElement("div");
+        header.className = "letter-header";
+
+        const badge = document.createElement("div");
+        badge.className = "letter-badge";
+        badge.textContent = `Tab ${letter}`;
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "letter-count";
+        countSpan.textContent = `${items.length} ${items.length === 1 ? "name" : "names"}`;
+
+        header.append(badge, countSpan);
+        section.appendChild(header);
+
+        if (items.length === 0) {
+          const emptyMsg = document.createElement("div");
+          emptyMsg.className = "subtitle";
+          emptyMsg.textContent = "No names under this letter yet.";
+          section.appendChild(emptyMsg);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "names-grid";
+
+          for (const item of items) {
+            const card = document.createElement("div");
+            card.className = "name-card";
+
+            const top = document.createElement("div");
+            top.className = "name-card-top";
+
+            // Like button + count directly in front of each name
+            const front = document.createElement("div");
+            front.className = "name-front";
+
+            const likeBtn = createLikeButton(letter, item);
+            const nameEl = document.createElement("span");
+            nameEl.className = "name-text";
+            nameEl.textContent = item.name;
+
+            front.append(likeBtn, nameEl);
+            top.appendChild(front);
+
+            if (canManage) {
+              const manageBtns = document.createElement("div");
+              manageBtns.className = "btn-row";
+
+              const minusBtn = document.createElement("button");
+              minusBtn.type = "button";
+              minusBtn.className = "mini-btn";
+              minusBtn.textContent = "-1";
+              minusBtn.disabled = state.busy;
+              minusBtn.addEventListener("click", () => handleAdjust(letter, item.name, -1));
+
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "mini-btn danger";
+              delBtn.textContent = "×";
+              delBtn.disabled = state.busy;
+              delBtn.addEventListener("click", () => handleDelete(letter, item.name));
+
+              manageBtns.append(minusBtn, delBtn);
+              top.appendChild(manageBtns);
+            }
+
+            card.appendChild(top);
+
+            const badges = document.createElement("div");
+            badges.className = "badges";
+
+            if (item.origins) {
+              const origPill = document.createElement("span");
+              origPill.className = "pill pill-origin";
+              origPill.textContent = item.origins;
+              badges.appendChild(origPill);
+            }
+
+            const ssaDict = state.ssaCache[letter];
+            if (ssaDict) {
+              const ssaKey = item.name.replace(/[^a-zA-Z]/g, "").toLowerCase();
+              const stat = ssaDict[ssaKey];
+              const ssaPill = document.createElement("span");
+              ssaPill.className = "pill pill-ssa";
+              ssaPill.textContent = stat
+                ? `US: ${stat.t.toLocaleString()}`
+                : "US: 0 (<5/yr)";
+              badges.appendChild(ssaPill);
+            } else if (item.usBirths) {
+              const ssaPill = document.createElement("span");
+              ssaPill.className = "pill pill-ssa";
+              ssaPill.textContent = `US: ${item.usBirths}`;
+              badges.appendChild(ssaPill);
+            }
+            if (badges.childElementCount > 0) card.appendChild(badges);
+
+            if (item.suggestedBy) {
+              const sugEl = document.createElement("div");
+              sugEl.className = "meta-line";
+              sugEl.textContent = `Suggested / Liked by: ${item.suggestedBy}`;
+              card.appendChild(sugEl);
+            }
+
+            if (item.meaning || item.breakdown) {
+              const mBox = document.createElement("div");
+              mBox.className = "meaning-box";
+              if (item.breakdown) {
+                const bDiv = document.createElement("div");
+                bDiv.textContent = item.breakdown;
+                mBox.appendChild(bDiv);
+              }
+              if (item.meaning) {
+                const mDiv = document.createElement("div");
+                mDiv.style.marginTop = item.breakdown ? "4px" : "0";
+                mDiv.style.fontWeight = "600";
+                mDiv.textContent = `Meaning: ${item.meaning}`;
+                mBox.appendChild(mDiv);
+              }
+              card.appendChild(mBox);
+            } else if (hasLlm) {
+              const aiBtn = document.createElement("button");
+              aiBtn.type = "button";
+              aiBtn.className = "mini-btn";
+              const isAnalyzing = state.analyzingName === item.name;
+              aiBtn.textContent = isAnalyzing ? "Analyzing roots..." : "Analyze Roots & Meaning";
+              aiBtn.disabled = state.busy || isAnalyzing;
+              aiBtn.addEventListener("click", () => handleAnalyze(letter, item.name));
+              card.appendChild(aiBtn);
+            }
+
+            grid.appendChild(card);
+          }
+          section.appendChild(grid);
+        }
+        lettersContainer.appendChild(section);
+      }
+
+      if (visibleSections === 0) {
+        const emptyCard = document.createElement("div");
+        emptyCard.className = "card subtitle";
+        emptyCard.textContent = query
+          ? `No names matching "${searchInput.value.trim()}".`
+          : "No baby names yet — add your first name above!";
+        lettersContainer.appendChild(emptyCard);
+      }
+    }
+
+    // --- Actions ---
+    async function loadAndShowApp() {
+      const { namesByLetter, sha } = await fetchWorkbookFromGitHub();
+      state.namesByLetter = namesByLetter;
+      state.sha = sha;
+      loginCard.classList.add("hidden");
+      appSection.classList.remove("hidden");
+      render();
+      updateLiveHint();
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      connectBtn.disabled = true;
+      connectBtn.textContent = "Connecting...";
+
+      const cfg = {
+        memberName: memberNameInput.value.trim() || "Family",
+        token: ghTokenInput.value.trim(),
+        owner: ghOwnerInput.value.trim(),
+        repo: ghRepoInput.value.trim(),
+        branch: ghBranchInput.value.trim() || "main",
+        path: ghPathInput.value.trim() || "baby_names.xlsx",
+        workerUrl: workerUrlInput.value.trim(),
+        workerPasscode: workerPasscodeInput.value.trim(),
+      };
+      state.config = cfg;
+
+      try {
+        await loadAndShowApp();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      } catch (err) {
+        state.config = null;
+        loginError.textContent = err.message;
+        loginError.classList.remove("hidden");
+      } finally {
+        connectBtn.disabled = false;
+        connectBtn.textContent = "Connect & Load Excel Sheet";
+      }
+    });
+
+    addForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.busy) return;
+
+      const raw = nameInput.value;
+      const formatted = formatName(raw);
+      const letter = getStartLetter(raw);
+      if (!formatted || !letter) {
+        setBanner("error", "Please enter a name starting with a letter A–Z.");
+        return;
+      }
+
+      setBusy(true, "Saving...");
+      try {
+        const ssa = await lookupSsaStats(formatted);
+        const ssaTotal = ssa ? String(ssa.t) : "";
+
+        const result = await mutateAndSave((map) => {
+          const existing = findExisting(map, letter, formatted);
+          const person = state.config.memberName;
+          if (existing) {
+            existing.count += 1;
+            existing.suggestedBy = mergeSuggestedBy(existing.suggestedBy, person);
+            if (!existing.usBirths && ssaTotal) existing.usBirths = ssaTotal;
+            return {
+              changed: true,
+              result: {
+                action: "duplicate",
+                name: existing.name,
+                letter,
+                count: existing.count,
+                needsLlm: !existing.meaning && !existing.origins,
+              },
+            };
+          }
+          map[letter].push({
+            name: formatted,
+            count: 1,
+            suggestedBy: person,
+            usBirths: ssaTotal,
+            origins: "",
+            breakdown: "",
+            meaning: "",
+          });
+          return {
+            changed: true,
+            result: {
+              action: "added",
+              name: formatted,
+              letter,
+              count: 1,
+              needsLlm: true,
+            },
+          };
+        }, `${state.config.memberName}: ${formatted}`);
+
+        if (result.action === "duplicate") {
+          setBanner(
+            "duplicate",
+            `Already in list! Increased "${result.name}" in tab ${result.letter} to ❤️ ${result.count}.`
+          );
+        } else {
+          setBanner("added", `Added "${result.name}" to tab ${result.letter} (❤️ 1).`);
+        }
+
+        nameInput.value = "";
+        updateLiveHint();
+
+        if (result.needsLlm && (state.config.workerUrl || "").trim()) {
+          handleAnalyze(result.letter, result.name, true);
+        }
+      } catch (err) {
+        setBanner("error", err.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    async function handleAnalyze(letter, name, silent = false) {
+      state.analyzingName = name;
+      render();
+      try {
+        const llm = await analyzeWithLlm(name);
+        await mutateAndSave((map) => {
+          const existing = findExisting(map, letter, name);
+          if (!existing) return { changed: false, result: null };
+          existing.origins = llm.origins || "";
+          existing.breakdown = llm.breakdown || "";
+          existing.meaning = llm.meaning || "";
+          return { changed: true, result: true };
+        }, `Add etymology for ${name}`);
+        if (!silent) {
+          setBanner("info", `Saved origin & meaning for "${name}" into Excel.`);
+        }
+      } catch (err) {
+        if (!silent) setBanner("error", err.message);
+      } finally {
+        state.analyzingName = null;
+        render();
+      }
+    }
+
+    async function handleAdjust(letter, name, delta, isLike = false) {
+      if (state.busy) return;
+      if (delta < 0) {
+        const current = findExisting(state.namesByLetter, letter, name);
+        if (current && current.count <= 1) return handleDelete(letter, name);
+      }
+      setBusy(true, isLike ? "Liking..." : "Updating...");
+      try {
+        const count = await mutateAndSave((map) => {
+          const existing = findExisting(map, letter, name);
+          if (!existing) return { changed: false, result: null };
+          existing.count = Math.max(0, existing.count + delta);
+          if (delta > 0) {
+            existing.suggestedBy = mergeSuggestedBy(
+              existing.suggestedBy,
+              state.config.memberName
+            );
+          }
+          if (existing.count === 0) {
+            map[letter] = map[letter].filter((x) => x !== existing);
+          }
+          return { changed: true, result: existing.count };
+        }, `${state.config.memberName}: ${isLike ? "like" : delta > 0 ? "+1" : "-1"} ${name}`);
+
+        if (count !== null) {
+          setBanner(
+            isLike ? "added" : "info",
+            isLike
+              ? `❤️ Liked "${name}"! Count is now ${count}.`
+              : `Updated "${name}" in tab ${letter} (Count: ${count}).`
+          );
+        }
+      } catch (err) {
+        setBanner("error", err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function handleDelete(letter, name) {
+      if (state.busy) return;
+      if (!confirm(`Remove "${name}" from tab ${letter}?`)) return;
+      setBusy(true, "Removing...");
+      try {
+        await mutateAndSave((map) => {
+          const before = map[letter].length;
+          map[letter] = map[letter].filter(
+            (x) => x.name.toLowerCase() !== name.toLowerCase()
+          );
+          return { changed: map[letter].length !== before, result: true };
+        }, `${state.config.memberName}: remove ${name}`);
+        setBanner("info", `Removed "${name}" from tab ${letter}.`);
+      } catch (err) {
+        setBanner("error", err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    inviteBtn.addEventListener("click", async () => {
+      if (!state.config?.token) return;
+      const params = new URLSearchParams({ token: state.config.token });
+      if (state.config.workerUrl) params.set("worker", state.config.workerUrl);
+      if (state.config.workerPasscode) params.set("pass", state.config.workerPasscode);
+      const base = `${location.origin}${location.pathname}`;
+      const inviteUrl = `${base}#${params.toString()}`;
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        setBanner(
+          "info",
+          "Copied Family Invite Link! Send it privately to your wife, Mom, or Dad—they just tap it and enter their name."
+        );
+      } catch {
+        prompt("Copy this private Family Invite Link:", inviteUrl);
+      }
+    });
+
+    refreshBtn.addEventListener("click", async () => {
+      if (state.busy) return;
+      setBusy(true, "Refreshing...");
+      try {
+        await loadAndShowApp();
+        setBanner("info", "Synced latest Excel sheet from GitHub.");
+      } catch (err) {
+        setBanner("error", err.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const wb = buildWorkbook(state.namesByLetter);
+      XLSX.writeFile(wb, state.config?.path || "baby_names.xlsx");
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state.config = null;
+      state.sha = null;
+      state.namesByLetter = createEmptyMap();
+      appSection.classList.add("hidden");
+      loginCard.classList.remove("hidden");
+      ghTokenInput.value = "";
+    });
+
+    nameInput.addEventListener("input", updateLiveHint);
+    searchInput.addEventListener("input", render);
+    showEmptyToggle.addEventListener("change", render);
+    manageToggle.addEventListener("change", render);
+    sortToggleBtn.addEventListener("click", () => {
+      state.sortMode = state.sortMode === "count" ? "alpha" : "count";
+      sortToggleBtn.textContent =
+        state.sortMode === "count" ? "Sort: Highest Count" : "Sort: A–Z";
+      render();
+    });
+
+    // --- Boot ---
+    (function init() {
+      ghOwnerInput.value = DEFAULT_CONFIG.owner;
+      ghRepoInput.value = DEFAULT_CONFIG.repo;
+      ghBranchInput.value = DEFAULT_CONFIG.branch;
+      ghPathInput.value = DEFAULT_CONFIG.path;
+      workerUrlInput.value = DEFAULT_CONFIG.workerUrl;
+      workerPasscodeInput.value = DEFAULT_CONFIG.workerPasscode;
+
+      if (location.hash && location.hash.includes("token=")) {
+        const hashParams = new URLSearchParams(location.hash.slice(1));
+        const inviteToken = hashParams.get("token") || "";
+        const inviteWorker = hashParams.get("worker") || "";
+        const invitePass = hashParams.get("pass") || "";
+        history.replaceState(null, "", location.pathname + location.search);
+
+        if (inviteToken) {
+          ghTokenInput.value = inviteToken;
+          if (inviteWorker) workerUrlInput.value = inviteWorker;
+          if (invitePass) workerPasscodeInput.value = invitePass;
+          const who = prompt("Welcome! Enter your name (e.g., Wife, Mom, Dad):") || "Family";
+          memberNameInput.value = who;
+          loginForm.requestSubmit();
+          return;
+        }
+      }
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          state.config = JSON.parse(saved);
+          loadAndShowApp().catch((err) => {
+            loginError.textContent = `Saved session failed: ${err.message}`;
+            loginError.classList.remove("hidden");
+            localStorage.removeItem(STORAGE_KEY);
+          });
+        } catch {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
